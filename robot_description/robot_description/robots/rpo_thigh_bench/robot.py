@@ -1,7 +1,8 @@
 """Isaac Lab `ArticulationCfg` for the PACE thigh-actuator bench rig (`thigh_bench.urdf`).
 
-One fixed DM-J10010L, axis vertical, driving `bracket_link`. Gains and limits are the RPO
-thigh joints' (`roboparty_rpo/joint_groups.py`): the real chirp must run with the same Kp/Kd.
+One fixed DM-J10010L, axis vertical, driving `bracket_link`. Limits are the RPO thigh joints'
+(`roboparty_rpo/joint_groups.py`); gains are the ones the real chirp ran with, which need not be
+the walk's: the fitted armature/friction/delay are properties of the motor, not of the gains.
 """
 
 from __future__ import annotations
@@ -19,6 +20,10 @@ BENCH_JOINT: str = "thigh_bench_joint"
 BENCH_URDF: Path = Path(__file__).resolve().parent / "thigh_bench.urdf"
 # Delay-buffer length; must cover the fit's upper delay bound (physics steps).
 BENCH_MAX_DELAY: int = 8
+# Chirp gains, PACE handoff 2026-12-01 fit_manifest.json: Kp 50 / Kd 2 as the DM MIT frame encodes
+# them (12-bit Kp over 0-500 -> 49.939). Change both if the bench is re-recorded at other gains.
+BENCH_STIFFNESS: float = 49.93894993894994
+BENCH_DAMPING: float = 2.0
 
 _THIGH = ".*_thigh_pitch_joint"  # yaw/roll/pitch share one limit and gain class
 
@@ -39,8 +44,8 @@ THIGH_BENCH_CFG = ArticulationCfg(
             effort_limit_sim=jg.EFFORT_LIMIT[_THIGH],
             velocity_limit=jg.VELOCITY_LIMIT[_THIGH],
             velocity_limit_sim=jg.VELOCITY_LIMIT[_THIGH],
-            stiffness=jg.STIFFNESS[_THIGH],
-            damping=jg.DAMPING[_THIGH],
+            stiffness=BENCH_STIFFNESS,
+            damping=BENCH_DAMPING,
             armature=jg.ARMATURE[_THIGH],
             friction=0.0,
             min_delay=0,
@@ -48,4 +53,4 @@ THIGH_BENCH_CFG = ArticulationCfg(
         )
     },
 )
-"""Bench rig with RoboParty's thigh baseline; the fit overwrites armature, friction, bias, delay."""
+"""Bench rig at the chirp's gains; the fit overwrites the actuator model parameters."""

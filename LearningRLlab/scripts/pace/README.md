@@ -15,20 +15,36 @@ Rig: one thigh motor, **axis vertical**, the bare thigh bracket bolted on (**no 
 
 | What | Requirement |
 |---|---|
-| Control mode | motor-side PD on position (MIT mode), **Kp = 100 N·m/rad, Kd = 3.3 N·m·s/rad** — the thigh gains the walk trains with. Different gains → change `THIGH_BENCH_CFG` to match, or the fit is wrong. |
+| Control mode | motor-side PD on position (MIT mode). The sim must use the **same** Kp/Kd: `BENCH_STIFFNESS`/`BENCH_DAMPING` in `rpo_thigh_bench/robot.py` (currently 50 / 2, the 2026-12-01 handoff). |
 | Signal | linear chirp 0.1 → 10 Hz over 20–30 s, starting and ending at rest. Taper the amplitude so peak speed `2π·f·A` stays under ~20 rad/s (≤ 0.3 rad at 10 Hz); don't go tiny either (backlash). |
 | Log | per sample, on one clock: **time, commanded position, measured position**. ≥ 200 Hz, ideally 500–1000 Hz. CSV, one row per sample, any column names. |
 | Extra runs | a second chirp with a different amplitude, kept out of the fit, to validate. |
-| The bracket | done: CAD inertia about the motor axis, 8469.549 kg·mm². Re-check if the bracket or its fasteners change. |
+| The load | done: bare thigh, CAD Global Izz 0.024 kg·m² about the shaft. Re-check if the load changes. |
 
 ## 2. Put the bracket into the sim
 
 Done: `bracket_link` in `robot_description/robot_description/robots/rpo_thigh_bench/thigh_bench.urdf`
-has the bare bracket's CAD inertia about the motor axis (8469.549 kg·mm² = 0.008469549 kg·m²).
+has the bare thigh's CAD inertia about the shaft, 0.024 kg·m² (Inventor Global Izz; the 0.00847
+figure is the same part about its own CoM, 0.134 m off-axis).
 With a vertical axis that is the only bracket property the dynamics see; mass and CoM don't matter.
 Inertia errors are absorbed into the fitted armature, so update it if the bracket changes.
 
 ## 3. Run it (from the docker repo root, container up)
+
+Bench-recorder handoff (run folders with `commands.csv`/`feedback.csv`/`metadata.json`), e.g. the
+2026-12-01 one copied to `workspace/logs/pace/raw/handoff-2026-12-01/`:
+
+```bash
+bash hcrl.sh run python source/LearningRLlab/scripts/pace/convert_handoff.py logs/pace/raw/handoff-2026-12-01/runs/hardware-*
+#   -> logs/pace/data/{train_a-1,...,validation-1}.pt + .png at 5 ms (commands zero-order held)
+
+bash hcrl.sh run ./isaaclab.sh -p source/LearningRLlab/scripts/pace/fit.py --name handoff-2026-12-01 \
+    --data logs/pace/data/{train_a-1,train_a-2,train_b-1,offset_minus-1,offset_plus-1}.pt \
+    --val_data logs/pace/data/validation-1.pt --viz kit --enable_cameras --headless
+#   population = num_envs // 5; result.pt lists rms per chirp, validation included
+```
+
+Any other logger, one CSV per chirp:
 
 ```bash
 # raw CSV into the logs mount: workspace/logs/pace/raw/chirp1.csv
@@ -38,7 +54,7 @@ bash hcrl.sh run python source/LearningRLlab/scripts/pace/convert_log.py logs/pa
 
 bash hcrl.sh run ./isaaclab.sh -p source/LearningRLlab/scripts/pace/fit.py \
     --data logs/pace/data/chirp1.pt --viz kit --enable_cameras --headless
-#   -> logs/pace/rpo_thigh_bench/<stamp>_chirp1/{result.pt,best_trajectory.pt,events...}
+#   -> logs/pace/rpo_thigh_bench/<stamp>_chirp1/{result.pt,trajectories.pt,events...}
 #   debug first: --num_envs 64 --max_iterations 3
 
 bash hcrl.sh run python source/LearningRLlab/scripts/pace/plot_fit.py logs/pace/rpo_thigh_bench/<run>
@@ -58,6 +74,10 @@ Search bounds are `fit.py` flags (`--armature LO HI`, `--friction`, `--viscous_d
 - **Fit and train on the same backend.** The bench task is Newton/MJWarp at `dt = 0.005`, like the
   walk. Newton friction is an absolute N·m `frictionloss`; PhysX's is not comparable.
 - **Friction is measured unloaded** (no gravity torque); on the robot it is likely higher.
+- **Small, slow chirps (2026-12-01: ≤ 0.07 rad, ≤ 2 Hz, < 1 rad/s) pin friction, not much else.**
+  Coulomb friction dominates (visible stick-slip); armature, viscous damping and delay move the
+  cost by only a few % across their plausible range. Faster/larger chirps would pin them better.
+- The bench delay includes the USB-CAN adapter's latency, which the robot's bus does not share.
 - Knee and torso use the same motor but keep `RPO_CFG`'s model; add their patterns to
   `pace_fit.JOINT_EXPR` to extend the fit to them.
 - `sim2sim`: `export.py` writes the fitted armature/friction to `config.yaml`; LearningRLsim does

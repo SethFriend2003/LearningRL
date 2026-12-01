@@ -33,3 +33,16 @@ def load_chirp(path: str | Path, dt: float, joint_order: list[str]) -> dict:
         if data[key].shape != (t.shape[0], len(joint_order)):
             raise ValueError(f"{path}: {key} has shape {tuple(data[key].shape)}, want {(t.shape[0], len(joint_order))}")
     return data
+
+
+def stack_chirps(chirps: list[dict]) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Pad K chirps to one length: ``target``/``real`` ``(K, T, J)`` (last value held), ``mask`` ``(K, T)``."""
+    steps = max(c["dof_pos"].shape[0] for c in chirps)
+    target, real, mask = [], [], []
+    for c in chirps:
+        n = c["dof_pos"].shape[0]
+        pad = (0, 0, 0, steps - n)
+        target.append(torch.nn.functional.pad(c["des_dof_pos"].float()[None], pad, mode="replicate")[0])
+        real.append(torch.nn.functional.pad(c["dof_pos"].float()[None], pad, mode="replicate")[0])
+        mask.append(torch.arange(steps) < n)
+    return torch.stack(target), torch.stack(real), torch.stack(mask)

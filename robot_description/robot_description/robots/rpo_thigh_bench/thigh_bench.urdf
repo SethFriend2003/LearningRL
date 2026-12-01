@@ -3,10 +3,10 @@
   PACE bench rig: one RPO thigh actuator (DM-J10010L), axis VERTICAL (+z), so gravity puts no
   torque on the joint. bracket_link is the bare thigh bracket (NO knee motor) on the output flange.
 
-  bracket_link: CAD inertia of the bare bracket about the motor axis, 8469.549 kg*mm^2
-  (team CAD, 2026-11-19). Fixed base + vertical axis: only that inertia enters the dynamics, so
-  the CoM sits on the axis and izz is the CAD value. Mass is NOT measured and has no effect here;
-  ixx = iyy = izz / 2 only keep the tensor physical. Any izz error is absorbed into armature.
+  bracket_link: bare thigh (RB000158_02, knee motor + shin off), Inventor Global Izz = 0.024 kg*m^2
+  about the shaft (PACE handoff 2026-12-01, setup/thigh_cad_properties.txt). Cross-check: Izz at CoM
+  0.00847 + 0.863 kg * (0.134 m)^2 = 0.0240. Only izz enters the dynamics (vertical axis); mass
+  and the off-axis terms are placeholders. Any izz error is absorbed into armature.
 -->
 <robot name="rpo_thigh_bench">
   <link name="base_link">
@@ -33,7 +33,7 @@
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <mass value="1.0"/>
-      <inertia ixx="0.0042347745" ixy="0" ixz="0" iyy="0.0042347745" iyz="0" izz="0.008469549"/>
+      <inertia ixx="0.012" ixy="0" ixz="0" iyy="0.012" iyz="0" izz="0.024"/>
     </inertial>
     <visual>
       <origin xyz="0.12 0 0" rpy="0 0 0"/>

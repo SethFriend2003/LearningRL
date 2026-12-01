@@ -72,6 +72,8 @@ def main() -> int:
         )
         print(f"  {name:16s} {value:.6g}   bounds {tuple(b)}{edge}")
     print(f"  encoder_bias     {float(p['encoder_bias'][j]):.6g} rad (bench calibration, not exported)")
+    for name, rms in (result.get("rms") or {}).items():
+        print(f"  rms {name:16s} {rms:.4f} rad")
 
     args.pace_fit = args.pace_fit or _default_pace_fit()
     src = args.pace_fit.read_text()

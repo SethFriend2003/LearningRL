@@ -95,10 +95,15 @@ def apply_to_sim(articulation, actuator, joint_ids: torch.Tensor, named: dict[st
     articulation.write_joint_velocity_to_sim_index(velocity=torch.zeros_like(start), joint_ids=joint_ids)
 
 
-def trajectory_cost(sim_q: torch.Tensor, real_q: torch.Tensor, encoder_bias: torch.Tensor) -> torch.Tensor:
-    """PACE's score: per-step squared error summed over joints, averaged over time. ``(pop,)``.
+def trajectory_cost(
+    sim_q: torch.Tensor, real_q: torch.Tensor, encoder_bias: torch.Tensor, mask: torch.Tensor | None = None
+) -> torch.Tensor:
+    """PACE's score: per-step squared error summed over joints, averaged over time. ``(N,)``.
 
-    ``sim_q`` is ``(pop, T, J)`` true sim angle; the encoder reads ``sim_q - bias``.
+    ``sim_q`` is ``(N, T, J)`` true sim angle; the encoder reads ``sim_q - bias``. ``real_q`` is
+    ``(T, J)`` or per-env ``(N, T, J)``; ``mask`` ``(N, T)`` drops padded steps from the mean.
     """
-    err = sim_q - encoder_bias[:, None, :] - real_q[None]
-    return err.square().sum(-1).mean(-1)
+    err = (sim_q - encoder_bias[:, None, :] - real_q).square().sum(-1)
+    if mask is None:
+        return err.mean(-1)
+    return (err * mask).sum(-1) / mask.sum(-1)
