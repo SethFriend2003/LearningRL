@@ -20,4 +20,4 @@ JOINT_EXPR: tuple[str, ...] = (
 ARMATURE: float = 0.01  # kg*m^2, reflected rotor inertia
 FRICTION: float = 0.0  # N*m, Coulomb (Newton frictionloss)
 VISCOUS_DAMPING: float = 0.0  # N*m*s/rad, applied in PaceDelayedPDActuator
-DELAY: int = 1  # physics steps; training samples [DELAY - 1, DELAY + 1]
+DELAY: int = 1  # physics steps; training samples [DELAY-1, DELAY+1] widened to RPO_CFG's 0-2

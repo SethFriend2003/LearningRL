@@ -191,8 +191,9 @@ def _build_pace_actuators() -> dict[str, ActuatorBaseCfg]:
         viscous_damping=pace_fit.VISCOUS_DAMPING,
         # bench encoder offset is that motor's calibration, not a model property
         encoder_bias=0.0,
-        min_delay=max(0, pace_fit.DELAY - 1),
-        max_delay=pace_fit.DELAY + 1,
+        # fitted delay +-1, never narrower than RPO_CFG's 0-2: the bench pins delay only weakly
+        min_delay=max(0, min(jg.MIN_DELAY, pace_fit.DELAY - 1)),
+        max_delay=max(jg.MAX_DELAY, pace_fit.DELAY + 1),
     )
     return actuators
 
