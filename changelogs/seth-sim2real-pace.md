@@ -38,13 +38,18 @@ Port deviations from upstream PACE:
 
 ## Open
 
-- Isaac Lab fit of the handoff not run yet (no image on this machine); the host preview below is a
-  torch stand-in of the same actuator law, not Newton.
-- Data pins friction only: armature 0.05–0.1 and viscous 0–0.1 are within 2% of the best cost.
-  A larger/faster chirp (if the rig's 2 rad/s limit allows) would constrain them.
+- Data pins friction only: armature (0.05-0.1) and viscous/delay (at their 0 bound) are loosely
+  constrained. A larger/faster chirp (if the rig's 2 rad/s limit allows) would pin them.
+- Newton's frictionloss is soft: the sim creeps slowly at rest where the real motor sticks
+  (stiction ~1.2 N*m vs 0.69 sliding); a single Coulomb term can't capture both.
+- A/B train `LearningRL-RPO-Walk-PACE-v0` vs `LearningRL-RPO-Walk-v0`, then hardware.
+- Image build: compose 5.6 rejects the host-network layer build; built once with
+  `HCRL_BUILD_NETWORK_HOST=0 bash scripts/40-build.sh --layer-only`.
 
 ## Runs
 
 | Run | Task | Data | Result |
 |---|---|---|---|
+| `2026-12-02_01-17-33_handoff-2026-12-01` (Newton, 4096 envs, 38 gens) | ThighBench-PACE | handoff, 5 train + validation-1 | **exported**: armature 0.0917, friction 0.688 N·m, viscous ≈0, delay 0; rms train 4.1–8.1 mrad, **validation 4.4 mrad** |
+| `rpo_thigh_bench_baseline` (Newton, params pinned) | ThighBench-PACE | same | `RPO_CFG` thigh model (armature 0.01, no friction, delay 1): train 10.6–14.4 mrad, validation 10.7 mrad |
 | host preview (torch, not Newton) | 5 train chirps, 2026-12-01 | handoff, Kp 50 / Kd 2 | armature 0.076, friction 0.684 N·m, viscous 0.001 (at bound), delay 0 (at bound), 26 gens; validation rms 4.3 mrad vs 10.7 for `RPO_CFG`'s model |
