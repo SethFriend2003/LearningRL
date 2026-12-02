@@ -7,7 +7,7 @@ Each candidate replays every training chirp at once (envs = population x chirps)
 the mean squared tracking error over all of them. Run from ``/workspace/isaaclab`` (F3)::
 
     ./isaaclab.sh -p source/LearningRLlab/scripts/pace/fit.py --data logs/pace/data/train_*.pt \\
-        --val_data logs/pace/data/validation-1.pt --viz kit --enable_cameras --headless
+        --val_data logs/pace/data/validation-1.pt --viz kit --enable_cameras
 
 Writes ``logs/pace/<experiment>/<timestamp>_<name>/``: ``result.pt`` (named parameters, score,
 per-chirp RMS of the fitted mean incl. validation), ``trajectories.pt``, ``config.pt`` and
@@ -147,7 +147,7 @@ def main():
             """Replay the CMA-ES mean on every chirp (train + val): per-chirp RMS and trajectories."""
             k_all = len(all_paths)
             chirp_of_env = torch.arange(num_envs, device=device) % k_all
-            named = {k: v.expand(num_envs, *v.shape) for k, v in opt.split(opt.mean()).items()}
+            named = {k: v.expand(num_envs, *v.shape).clone() for k, v in opt.split(opt.mean()).items()}
             sim_q = rollout(named, chirp_of_env, target.shape[1])
             meas = sim_q - named["encoder_bias"][:, None, :]
             cost = trajectory_cost(sim_q, real[chirp_of_env], named["encoder_bias"], mask[chirp_of_env])

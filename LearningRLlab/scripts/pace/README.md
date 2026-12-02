@@ -40,7 +40,7 @@ bash hcrl.sh run python source/LearningRLlab/scripts/pace/convert_handoff.py log
 
 bash hcrl.sh run ./isaaclab.sh -p source/LearningRLlab/scripts/pace/fit.py --name handoff-2026-12-01 \
     --data logs/pace/data/{train_a-1,train_a-2,train_b-1,offset_minus-1,offset_plus-1}.pt \
-    --val_data logs/pace/data/validation-1.pt --viz kit --enable_cameras --headless
+    --val_data logs/pace/data/validation-1.pt --viz kit --enable_cameras
 #   population = num_envs // 5; result.pt lists rms per chirp, validation included
 ```
 
@@ -53,7 +53,7 @@ bash hcrl.sh run python source/LearningRLlab/scripts/pace/convert_log.py logs/pa
 #   -> logs/pace/data/chirp1.pt + chirp1.png (check tracking looks sane)
 
 bash hcrl.sh run ./isaaclab.sh -p source/LearningRLlab/scripts/pace/fit.py \
-    --data logs/pace/data/chirp1.pt --viz kit --enable_cameras --headless
+    --data logs/pace/data/chirp1.pt --viz kit --enable_cameras
 #   -> logs/pace/rpo_thigh_bench/<stamp>_chirp1/{result.pt,trajectories.pt,events...}
 #   debug first: --num_envs 64 --max_iterations 3
 
@@ -63,6 +63,9 @@ bash hcrl.sh run python source/LearningRLlab/scripts/pace/export_fit.py logs/pac
 
 bash hcrl.sh train --task LearningRL-RPO-Walk-PACE-v0     # A/B against LearningRL-RPO-Walk-v0
 ```
+
+Don't add `--headless`: in Isaac Lab 3.0 it is deprecated and, combined with `--viz kit`, fails
+with "requested visualizer(s) ['kit'] could not be configured". The container is headless anyway.
 
 Search bounds are `fit.py` flags (`--armature LO HI`, `--friction`, `--viscous_damping`,
 `--delay`). `export_fit.py` flags any value sitting on a bound: widen it and refit.
